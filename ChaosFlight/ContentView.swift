@@ -25,6 +25,7 @@ struct ContentView: View {
             case .landed, .failed: SettlementView(engine: engine)
             }
         }
+        .environment(\.layoutDirection, engine.lang.isRTL ? .rightToLeft : .leftToRight)
     }
 }
 
@@ -422,24 +423,24 @@ struct MenuView: View {
         VStack(spacing: 9) {
             Spacer(minLength: 2)
             ZStack {
-                Text("胡闹客舱").font(.system(size: 46, weight: .black, design: .rounded))
+                Text(engine.t("title")).font(.system(size: 46, weight: .black, design: .rounded))
                     .foregroundColor(Palette.navy).offset(y: 4)
-                Text("胡闹客舱").font(.system(size: 46, weight: .black, design: .rounded))
+                Text(engine.t("title")).font(.system(size: 46, weight: .black, design: .rounded))
                     .foregroundColor(.white)
             }
-            Text("一个人撑起整架飞机!")
+            Text(engine.t("subtitle"))
                 .font(.headline).foregroundColor(Palette.navy)
                 .padding(.horizontal, 16).padding(.vertical, 6)
                 .background(Capsule().fill(Palette.sunny))
                 .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
             PlaneIllustration()
-                .scaleEffect(0.60)
-                .frame(height: 94)
+                .scaleEffect(0.54)
+                .frame(height: 82)
                 .offset(y: CGFloat(sin(engine.elapsed * 1.6)) * 5)
                 .rotationEffect(.degrees(sin(engine.elapsed * 1.6) * 1.6))
             // 地图选择
             VStack(spacing: 8) {
-                Text("🗺️ 选地图").font(.subheadline.bold()).foregroundColor(Palette.navy)
+                Text(engine.t("chooseMap")).font(.subheadline.bold()).foregroundColor(Palette.navy)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(GameMap.allCases) { m in
@@ -458,8 +459,8 @@ struct MenuView: View {
                                             .offset(x: 58, y: -13)
                                     }
                                 }
-                                Text(m.name).font(.subheadline.bold()).foregroundColor(Palette.navy)
-                                Text(m.desc).font(.caption2).foregroundColor(Palette.navy.opacity(0.65))
+                                Text(engine.t(m.nameKey)).font(.subheadline.bold()).foregroundColor(Palette.navy)
+                                Text(engine.t(m.descKey)).font(.caption2).foregroundColor(Palette.navy.opacity(0.65))
                                     .multilineTextAlignment(.center)
                             }
                             .padding(9)
@@ -475,38 +476,47 @@ struct MenuView: View {
                 }
             }
             .padding(.horizontal, 30)
-            VStack(spacing: 11) {
-                ForEach(Difficulty.allCases) { d in
-                    Button { engine.start(d, map: engine.map) } label: {
-                        HStack(spacing: 12) {
-                            Text(d == .easy ? "🛫" : (d == .normal ? "✈️" : "🚀")).font(.title2)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(d.name).font(.headline).foregroundColor(Palette.navy)
-                                Text(d.desc).font(.caption).foregroundColor(Palette.navy.opacity(0.65))
+            // 难度选择(每张地图通用四档, 点了直接起飞)
+            VStack(spacing: 8) {
+                Text(engine.t("chooseDifficulty")).font(.subheadline.bold()).foregroundColor(Palette.navy)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(Difficulty.allCases) { d in
+                        Button { engine.start(d, map: engine.map) } label: {
+                            HStack(spacing: 8) {
+                                Text(d.icon).font(.title3)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(engine.t(d.nameKey)).font(.headline).foregroundColor(Palette.navy)
+                                    Text("\(Int(d.flightDuration))\(engine.t("seconds")) · \(engine.t(d.descKey))")
+                                        .font(.caption2).foregroundColor(Palette.navy.opacity(0.65))
+                                        .lineLimit(1).minimumScaleFactor(0.75)
+                                }
+                                Spacer()
+                                Text("▶").font(.headline).foregroundColor(.white)
+                                    .frame(width: 30, height: 30)
+                                    .background(Circle().fill(Palette.coral))
+                                    .overlay(Circle().stroke(Palette.navy, lineWidth: 2.2))
                             }
-                            Spacer()
-                            Text("起飞").font(.headline).foregroundColor(.white)
-                                .padding(.horizontal, 18).padding(.vertical, 9)
-                                .background(Capsule().fill(Palette.coral))
-                                .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 19).fill(Palette.cream))
+                            .overlay(RoundedRectangle(cornerRadius: 19).stroke(Palette.navy, lineWidth: 3))
+                            .shadow(color: Palette.navy.opacity(0.35), radius: 0, y: 3)
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 11)
-                        .background(RoundedRectangle(cornerRadius: 22).fill(Palette.cream))
-                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.navy, lineWidth: 3))
-                        .shadow(color: Palette.navy.opacity(0.35), radius: 0, y: 4)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 30)
-            Text("👆 点乘客自动送达 · 🧳🔥 点事件处理 · ◀▶ 稳住姿态")
+            Text(engine.t("howto"))
                 .font(.caption.bold()).foregroundColor(Palette.navy)
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(Capsule().fill(Color.white.opacity(0.88)))
                 .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
-            Spacer(minLength: 4)
+            LanguagePicker(engine: engine)
+            Spacer(minLength: 2)
+            if AdConfig.bannerEnabled { AdBannerView(engine: engine) }
         }
-        .padding(.bottom, 26)
+        .padding(.bottom, 14)
     }
 }
 
@@ -544,7 +554,7 @@ struct GameView: View {
         .padding(.vertical, 4)
         .overlay(alignment: .center) {
             if engine.servedCount == 0 && engine.passengers.contains(where: { $0.need != nil }) {
-                TutorialBubble()
+                TutorialBubble(engine: engine)
                     .offset(y: 118)
                     .allowsHitTesting(false)
             }
@@ -553,10 +563,11 @@ struct GameView: View {
 }
 
 struct TutorialBubble: View {
+    @ObservedObject var engine: GameEngine
     var body: some View {
         VStack(spacing: 2) {
-            Text("👆 点冒气泡的乘客").font(.headline).foregroundColor(Palette.navy)
-            Text("餐车会自动把东西送过去,不用选道具!").font(.caption.bold()).foregroundColor(Palette.coralDark)
+            Text(engine.t("tutorialTitle")).font(.headline).foregroundColor(Palette.navy)
+            Text(engine.t("tutorialSub")).font(.caption.bold()).foregroundColor(Palette.coralDark)
         }
         .padding(.horizontal, 18).padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 20).fill(Palette.sunny))
@@ -570,7 +581,7 @@ struct BannerView: View {
     var body: some View {
         Group {
             if let ev = engine.activeEvent {
-                Text(ev.title + (engine.eventTapsLeft > 0 ? " · 还剩 \(engine.eventTapsLeft) 下" : "") + " · \(Int(engine.eventTimeLeft))秒")
+                Text(engine.t(ev.titleKey) + (engine.eventTapsLeft > 0 ? " · " + engine.t("tapsLeft", engine.eventTapsLeft) : "") + " · \(Int(engine.eventTimeLeft))" + engine.t("seconds"))
                     .background(Capsule().fill(Palette.coral))
             } else {
                 Text(engine.feedback.isEmpty ? " " : engine.feedback)
@@ -593,10 +604,10 @@ struct StatusBar: View {
                 Text("💰 ¥\(engine.money)")
                 Text("⭐ \(engine.score)")
                 if engine.combo >= 2 {
-                    Text("🔥连击x\(engine.combo)").foregroundColor(Palette.coralDark)
+                    Text(engine.t("comboMsg", engine.combo)).foregroundColor(Palette.coralDark)
                 }
                 Spacer()
-                Button("退出") { engine.backToMenu() }
+                Button(engine.t("quit")) { engine.backToMenu() }
                     .font(.caption.bold()).foregroundColor(.white)
                     .padding(.horizontal, 12).padding(.vertical, 5)
                     .background(Capsule().fill(Palette.navy))
@@ -739,8 +750,8 @@ struct CockpitStrip: View {
             HStack(spacing: 7) {
                 MiniPilot()
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("驾驶舱").font(.caption.bold()).foregroundColor(.white)
-                    Text(engine.activeEvent == .turbulence ? "抓稳啦!" : "一切正常").font(.caption2).foregroundColor(.white.opacity(0.85))
+                    Text(engine.t("cockpit")).font(.caption.bold()).foregroundColor(.white)
+                    Text(engine.t(engine.activeEvent == .turbulence ? "holdOn" : "allGood")).font(.caption2).foregroundColor(.white.opacity(0.85))
                 }
                 HStack(spacing: 3) {
                     ForEach(0..<3, id: \.self) { _ in
@@ -1031,7 +1042,7 @@ struct TiltControl: View {
     @ObservedObject var engine: GameEngine
     var body: some View {
         HStack(spacing: 12) {
-            TiltButton(label: "◀ 左压", color: Palette.teal) { engine.correctTilt(-1) }
+            TiltButton(label: engine.t("leftPress"), color: Palette.teal) { engine.correctTilt(-1) }
             VStack(spacing: 3) {
                 Text("✈️").font(.title3)
                     .rotationEffect(.degrees(engine.tilt * 32))
@@ -1048,9 +1059,9 @@ struct TiltControl: View {
                     }
                 }
                 .frame(height: 18)
-                Text("保持在绿色区").font(.caption2.bold()).foregroundColor(Palette.navy)
+                Text(engine.t("keepGreen")).font(.caption2.bold()).foregroundColor(Palette.navy)
             }
-            TiltButton(label: "右压 ▶", color: Palette.teal) { engine.correctTilt(1) }
+            TiltButton(label: engine.t("rightPress"), color: Palette.teal) { engine.correctTilt(1) }
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(RoundedRectangle(cornerRadius: 20).fill(Palette.cream))
@@ -1085,7 +1096,7 @@ struct CartBar: View {
                 let waiting: Int = engine.passengers.filter { $0.need == item }.count
                 VStack(spacing: 1) {
                     Text(item.emoji).font(.system(size: 25))
-                    Text(waiting > 0 ? "\(item.name) ×\(waiting)" : item.name)
+                    Text(waiting > 0 ? "\(engine.t(item.nameKey)) ×\(waiting)" : engine.t(item.nameKey))
                         .font(.caption2.bold())
                         .foregroundColor(waiting > 0 ? Palette.coralDark : Palette.navy.opacity(0.6))
                 }
@@ -1099,7 +1110,7 @@ struct CartBar: View {
             }
             VStack(spacing: 1) {
                 Text("👆").font(.system(size: 20))
-                Text("点乘客\n自动送").font(.caption2.bold()).foregroundColor(Palette.navy)
+                Text(engine.t("cartHint")).font(.caption2.bold()).foregroundColor(Palette.navy)
                     .multilineTextAlignment(.center)
             }
         }
@@ -1114,6 +1125,7 @@ struct CartBar: View {
 
 struct SettlementView: View {
     @ObservedObject var engine: GameEngine
+    @State private var adAction: String? = nil  // "double" / "revive"
     var body: some View {
         VStack(spacing: 14) {
             Spacer(minLength: 4)
@@ -1121,10 +1133,10 @@ struct SettlementView: View {
                 .frame(height: 128)
                 .rotationEffect(.degrees(engine.phase == .landed ? 0 : 9))
             ZStack {
-                Text(engine.phase == .landed ? "安全降落!" : "航班翻车了")
+                Text(engine.t(engine.phase == .landed ? "landed" : "failed"))
                     .font(.system(size: 40, weight: .black, design: .rounded))
                     .foregroundColor(Palette.navy).offset(y: 3)
-                Text(engine.phase == .landed ? "🎉 安全降落!" : "💥 航班翻车了")
+                Text(engine.t(engine.phase == .landed ? "landed" : "failed"))
                     .font(.system(size: 40, weight: .black, design: .rounded))
                     .foregroundColor(.white)
             }
@@ -1144,15 +1156,15 @@ struct SettlementView: View {
                     .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
             }
             VStack(spacing: 9) {
-                StatRow(label: "\(engine.map.icon) 航线", value: engine.map.name)
-                StatRow(label: "💰 本趟报酬", value: "¥\(engine.finalPay)")
-                StatRow(label: "🏆 得分", value: "\(engine.score)")
-                StatRow(label: "😊 满意度", value: "\(Int(engine.satisfaction))")
-                StatRow(label: "🛡️ 机体完整", value: "\(Int(engine.hull))")
-                StatRow(label: "🍱 服务乘客", value: "\(engine.servedCount) 次")
-                StatRow(label: "😡 等太久发火", value: "\(engine.missedCount) 次")
-                StatRow(label: "🔥 最高连击", value: "x\(engine.bestCombo)")
-                StatRow(label: "🚨 事件处理 / 失败", value: "\(engine.eventsHandled) / \(engine.eventsFailed)")
+                StatRow(label: "\(engine.map.icon) \(engine.t("route"))", value: engine.t(engine.map.nameKey))
+                StatRow(label: engine.t("pay"), value: "¥\(engine.finalPay)")
+                StatRow(label: engine.t("score"), value: "\(engine.score)")
+                StatRow(label: engine.t("satisfaction"), value: "\(Int(engine.satisfaction))")
+                StatRow(label: engine.t("hullLabel"), value: "\(Int(engine.hull))")
+                StatRow(label: engine.t("servedCount"), value: "\(engine.servedCount) \(engine.t("times"))")
+                StatRow(label: engine.t("missedCount"), value: "\(engine.missedCount) \(engine.t("times"))")
+                StatRow(label: engine.t("bestCombo"), value: "x\(engine.bestCombo)")
+                StatRow(label: engine.t("eventsLabel"), value: "\(engine.eventsHandled) / \(engine.eventsFailed)")
             }
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 24).fill(Palette.cream))
@@ -1160,8 +1172,30 @@ struct SettlementView: View {
             .shadow(color: Palette.navy.opacity(0.35), radius: 0, y: 5)
             .padding(.horizontal, 38)
 
+            if AdConfig.rewardedEnabled && engine.phase == .landed && !engine.payDoubled {
+                Button { adAction = "double" } label: {
+                    Text(engine.t("adDouble"))
+                        .font(.headline).foregroundColor(Palette.navy)
+                        .padding(.horizontal, 26).padding(.vertical, 13)
+                        .background(Capsule().fill(Palette.sunny))
+                        .overlay(Capsule().stroke(Palette.navy, lineWidth: 3))
+                        .shadow(color: Palette.navy.opacity(0.4), radius: 0, y: 4)
+                }
+                .buttonStyle(.plain)
+            }
+            if AdConfig.rewardedEnabled && engine.phase == .failed {
+                Button { adAction = "revive" } label: {
+                    Text(engine.t("adRevive"))
+                        .font(.headline).foregroundColor(Palette.navy)
+                        .padding(.horizontal, 26).padding(.vertical, 13)
+                        .background(Capsule().fill(Palette.sunny))
+                        .overlay(Capsule().stroke(Palette.navy, lineWidth: 3))
+                        .shadow(color: Palette.navy.opacity(0.4), radius: 0, y: 4)
+                }
+                .buttonStyle(.plain)
+            }
             Button { engine.start(engine.difficulty) } label: {
-                Text("🔁 再飞一趟(\(engine.difficulty.name))")
+                Text("\(engine.t("playAgain")) (\(engine.t(engine.difficulty.nameKey)))")
                     .font(.headline).foregroundColor(.white)
                     .padding(.horizontal, 28).padding(.vertical, 15)
                     .background(Capsule().fill(Palette.coral))
@@ -1169,14 +1203,25 @@ struct SettlementView: View {
                     .shadow(color: Palette.navy.opacity(0.4), radius: 0, y: 4)
             }
             .buttonStyle(.plain)
-            Button("回主菜单选航线") { engine.backToMenu() }
+            Button(engine.t("backMenu")) { engine.backToMenu() }
                 .font(.subheadline.bold()).foregroundColor(Palette.navy)
                 .padding(.horizontal, 18).padding(.vertical, 9)
                 .background(Capsule().fill(Color.white.opacity(0.9)))
                 .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
+            if AdConfig.bannerEnabled { AdBannerView(engine: engine) }
         }
-        .padding(.bottom, 24)
+        .padding(.bottom, 14)
+        .sheet(item: Binding(get: { adAction.map { AdActionBox(id: $0) } },
+                             set: { adAction = $0?.id })) { box in
+            SimulatedAdSheet(engine: engine) {
+                AdService.manager.showRewarded { rewarded in
+                    guard rewarded else { return }
+                    if box.id == "double" { engine.applyDoublePay() }
+                    if box.id == "revive" { engine.revive() }
+                }
+            }
+        }
     }
 }
 
@@ -1190,5 +1235,88 @@ struct StatRow: View {
             Text(value).bold().foregroundColor(Palette.navy)
         }
         .font(.subheadline)
+    }
+}
+
+// MARK: - 语言选择 / 广告占位 UI
+
+struct LanguagePicker: View {
+    @ObservedObject var engine: GameEngine
+    var body: some View {
+        Menu {
+            ForEach(Lang.allCases) { l in
+                Button {
+                    engine.lang = l
+                } label: {
+                    if engine.lang == l {
+                        Label(l.nativeName, systemImage: "checkmark")
+                    } else {
+                        Text(l.nativeName)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text("🌐")
+                Text("\(engine.t("language")): \(engine.lang.nativeName)")
+                    .font(.subheadline.bold()).foregroundColor(Palette.navy)
+                Text("▾").foregroundColor(Palette.navy)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Capsule().fill(Color.white.opacity(0.92)))
+            .overlay(Capsule().stroke(Palette.navy, lineWidth: 2.5))
+        }
+    }
+}
+
+struct AdBannerView: View {
+    @ObservedObject var engine: GameEngine
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("📣").font(.subheadline)
+            Text(engine.t("adBanner")).font(.caption.bold()).foregroundColor(Palette.navy.opacity(0.65))
+            Text("320×50").font(.caption2).foregroundColor(Palette.navy.opacity(0.45))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 50)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.55)))
+        .overlay(RoundedRectangle(cornerRadius: 12)
+            .stroke(Palette.navy.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+        .padding(.horizontal, 24)
+    }
+}
+
+struct AdActionBox: Identifiable { let id: String }
+
+/// 激励广告占位: 明说模拟倒计时, 不假装真广告
+struct SimulatedAdSheet: View {
+    @ObservedObject var engine: GameEngine
+    let onReward: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var countdown: Int = 3
+    var body: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            Text("📺").font(.system(size: 64))
+            Text(engine.t("adComingSoon"))
+                .font(.title3.bold()).foregroundColor(Palette.navy)
+            Text(engine.t("adSimulating", countdown))
+                .font(.headline).foregroundColor(Palette.coralDark)
+            ProgressView(value: Double(3 - countdown), total: 3)
+                .tint(Palette.coral)
+                .padding(.horizontal, 50)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.cream)
+        .interactiveDismissDisabled(countdown > 0)
+        .task {
+            while countdown > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                countdown -= 1
+            }
+            onReward()
+            dismiss()
+        }
     }
 }

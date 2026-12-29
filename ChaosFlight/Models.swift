@@ -14,12 +14,12 @@ enum NeedType: String, CaseIterable, Identifiable {
         case .comfort: return "💬"
         }
     }
-    var name: String {
+    var nameKey: String {
         switch self {
-        case .meal: return "餐食"
-        case .drink: return "饮料"
-        case .blanket: return "毛毯"
-        case .comfort: return "安抚"
+        case .meal: return "needMeal"
+        case .drink: return "needDrink"
+        case .blanket: return "needBlanket"
+        case .comfort: return "needComfort"
         }
     }
     var reward: Int {
@@ -49,37 +49,48 @@ struct Passenger: Identifiable {
 
 enum EventType: String, CaseIterable {
     case turbulence, luggage, fire, rowdy
-    var title: String {
+    var titleKey: String {
         switch self {
-        case .turbulence: return "🌪️ 气流颠簸!"
-        case .luggage: return "🧳 行李掉下来了!点一下塞回去"
-        case .fire: return "🔥 小火情!连点灭火"
-        case .rowdy: return "😤 有乘客闹事!点他安抚一下"
+        case .turbulence: return "evTurbulence"
+        case .luggage: return "evLuggage"
+        case .fire: return "evFire"
+        case .rowdy: return "evRowdy"
         }
     }
 }
 
 enum Difficulty: String, CaseIterable, Identifiable {
-    case easy, normal, crazy
+    case easy, normal, hard, crazy
     var id: String { rawValue }
-    var name: String {
+    var nameKey: String {
         switch self {
-        case .easy: return "短途 · 简单"
-        case .normal: return "中途 · 普通"
-        case .crazy: return "长途 · 疯狂"
+        case .easy: return "diffEasy"
+        case .normal: return "diffNormal"
+        case .hard: return "diffHard"
+        case .crazy: return "diffCrazy"
         }
     }
-    var desc: String {
+    var icon: String {
         switch self {
-        case .easy: return "90 秒 · 乘客很佛系"
-        case .normal: return "150 秒 · 有点忙"
-        case .crazy: return "210 秒 · 全员暴躁"
+        case .easy: return "🛫"
+        case .normal: return "✈️"
+        case .hard: return "🔥"
+        case .crazy: return "🚀"
+        }
+    }
+    var descKey: String {
+        switch self {
+        case .easy: return "diffEasyDesc"
+        case .normal: return "diffNormalDesc"
+        case .hard: return "diffHardDesc"
+        case .crazy: return "diffCrazyDesc"
         }
     }
     var flightDuration: Double {
         switch self {
         case .easy: return 90
         case .normal: return 150
+        case .hard: return 180
         case .crazy: return 210
         }
     }
@@ -87,6 +98,7 @@ enum Difficulty: String, CaseIterable, Identifiable {
         switch self {
         case .easy: return 5.0
         case .normal: return 3.6
+        case .hard: return 2.9
         case .crazy: return 2.5
         }
     }
@@ -94,6 +106,7 @@ enum Difficulty: String, CaseIterable, Identifiable {
         switch self {
         case .easy: return 26
         case .normal: return 19
+        case .hard: return 16
         case .crazy: return 14
         }
     }
@@ -101,6 +114,7 @@ enum Difficulty: String, CaseIterable, Identifiable {
         switch self {
         case .easy: return 30
         case .normal: return 23
+        case .hard: return 19
         case .crazy: return 17
         }
     }
@@ -108,6 +122,7 @@ enum Difficulty: String, CaseIterable, Identifiable {
         switch self {
         case .easy: return 1.0
         case .normal: return 1.5
+        case .hard: return 1.9
         case .crazy: return 2.2
         }
     }
@@ -122,12 +137,12 @@ enum Phase {
 enum GameMap: String, CaseIterable, Identifiable {
     case island, snow, cityNight, desert
     var id: String { rawValue }
-    var name: String {
+    var nameKey: String {
         switch self {
-        case .island: return "海岛度假线"
-        case .snow: return "雪山极地线"
-        case .cityNight: return "城市夜航线"
-        case .desert: return "沙漠绿洲线"
+        case .island: return "mapIsland"
+        case .snow: return "mapSnow"
+        case .cityNight: return "mapCity"
+        case .desert: return "mapDesert"
         }
     }
     var icon: String {
@@ -138,12 +153,12 @@ enum GameMap: String, CaseIterable, Identifiable {
         case .desert: return "🌵"
         }
     }
-    var desc: String {
+    var descKey: String {
         switch self {
-        case .island: return "乘客超爱喝饮料🥤"
-        case .snow: return "爱毛毯🧣 · 气流更频繁"
-        case .cityNight: return "爱吃餐食🍱 · 闹事多一点"
-        case .desert: return "行李火情多 · 小心点🔥"
+        case .island: return "mapIslandDesc"
+        case .snow: return "mapSnowDesc"
+        case .cityNight: return "mapCityDesc"
+        case .desert: return "mapDesertDesc"
         }
     }
     /// 偏爱的需求(出现权重 x3)

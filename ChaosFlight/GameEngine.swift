@@ -5,6 +5,14 @@ final class GameEngine: ObservableObject {
     @Published var phase: Phase = .menu
     @Published var difficulty: Difficulty = .normal
     @Published var map: GameMap = .island
+    @Published var lang: Lang = Lang.systemDefault() {
+        didSet { UserDefaults.standard.set(lang.rawValue, forKey: "chaosflight.lang") }
+    }
+    @Published var payDoubled: Bool = false
+    @Published var gamesFinished: Int = 0
+    private var countedThisFlight: Bool = false
+    func t(_ key: String) -> String { L10n.t(key, lang) }
+    func t(_ key: String, _ n: Int) -> String { L10n.t(key, lang).replacingOccurrences(of: "{n}", with: "\(n)") }
     @Published var passengers: [Passenger] = []
     @Published var selectedTool: NeedType? = nil
     @Published var score: Int = 0
@@ -28,6 +36,10 @@ final class GameEngine: ObservableObject {
     @Published var elapsed: Double = 0
     @Published var failReason: String = ""
 
+    init() {
+        if let saved = UserDefaults.standard.string(forKey: "chaosflight.lang"),
+           let l = Lang(rawValue: saved) { lang = l }
+    }
     private var timer: Timer? = nil
     private var needTimer: Double = 0
     private var eventTimer: Double = 0
@@ -59,9 +71,9 @@ final class GameEngine: ObservableObject {
         selectedTool = nil
         score = 0; money = 0; combo = 0; bestCombo = 0
         satisfaction = 80; hull = 100; progress = 0; tilt = 0
-        feedback = "✈️ 起飞!点冒气泡的乘客就能送达"
+        feedback = t("takeoffMsg")
         activeEvent = nil; eventSeat = -1; eventTapsLeft = 0; eventTimeLeft = 0
-        shake = 0; servedCount = 0; missedCount = 0
+        shake = 0; servedCount = 0; missedCount = 0; payDoubled = false; countedThisFlight = false
         eventsHandled = 0; eventsFailed = 0; elapsed = 0; failReason = ""
         needTimer = 1.2
         eventTimer = d.eventInterval * map.eventFactor * Double.random(in: 0.7...1.1)
@@ -77,6 +89,27 @@ final class GameEngine: ObservableObject {
     func backToMenu() {
         timer?.invalidate(); timer = nil
         phase = .menu
+        AdService.manager.showInterstitialIfNeeded(gamesFinished: gamesFinished)
+    }
+
+    // MARK: 广告奖励(占位)
+    func applyDoublePay() {
+        guard phase == .landed, !payDoubled else { return }
+        payDoubled = true
+        showFeedback(t("adDoubled"))
+    }
+    func revive() {
+        guard phase == .failed else { return }
+        satisfaction = max(satisfaction, 55)
+        hull = max(hull, 55)
+        activeEvent = nil; eventSeat = -1; eventTapsLeft = 0
+        eventTimer = difficulty.eventInterval * map.eventFactor
+        phase = .flying
+        showFeedback(t("adRevived"))
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.tick(0.1)
+        }
     }
 
     // MARK: 玩家操作
@@ -89,14 +122,14 @@ final class GameEngine: ObservableObject {
             if eventTapsLeft <= 0 {
                 resolveEvent(success: true)
             } else {
-                showFeedback("🧯 滋滋…再点 \(eventTapsLeft) 下")
+                showFeedback(t("fireTaps", eventTapsLeft))
             }
             return
         }
         // 一步操作: 点乘客/需求气泡, 自动从餐车取对应物品交付
         guard let need = passengers[index].need else {
             passengers[index].happyFlash = 0.5
-            showFeedback("这位乘客很满意 🙂")
+            showFeedback(t("happyPassenger"))
             return
         }
         combo += 1
@@ -110,7 +143,7 @@ final class GameEngine: ObservableObject {
         passengers[index].need = nil
         passengers[index].patience = 1
         passengers[index].happyFlash = 0.8
-        showFeedback(combo >= 3 ? "🔥 连击 x\(combo)! +¥\(gain)" : "\(need.emoji) 送达 +¥\(gain)")
+        showFeedback(combo >= 3 ? "\(t("comboMsg", combo)) +¥\(gain)" : "\(need.emoji) \(t("servedMsg")) +¥\(gain)")
         // 闹事乘客被安抚 = 事件解决
         if activeEvent == .rowdy && eventSeat == index {
             resolveEvent(success: true)
@@ -162,7 +195,7 @@ final class GameEngine: ObservableObject {
                     missedCount += 1
                     combo = 0
                     satisfaction = max(0, satisfaction - 6)
-                    showFeedback("😡 有乘客等太久发火了!")
+                    showFeedback(t("missedMsg"))
                 }
             }
         }
@@ -191,9 +224,9 @@ final class GameEngine: ObservableObject {
 
         // 结束判定
         if satisfaction <= 0 {
-            endFlight(success: false, reason: "乘客满意度归零,全员投诉 😱")
+            endFlight(success: false, reason: t("satisfactionZero"))
         } else if hull <= 0 {
-            endFlight(success: false, reason: "机体撑不住了,紧急迫降 🛬")
+            endFlight(success: false, reason: t("hullZero"))
         } else if progress >= 1 {
             endFlight(success: true, reason: "")
         }
@@ -214,19 +247,19 @@ final class GameEngine: ObservableObject {
         switch ev {
         case .turbulence:
             eventSeat = -1; eventTapsLeft = 0; eventTimeLeft = 6
-            showFeedback("🌪️ 气流颠簸!乘客耐心掉得飞快,稳住姿态!")
+            showFeedback(t("evTurbulence"))
         case .luggage:
             eventSeat = Int.random(in: 0..<12); eventTapsLeft = 1; eventTimeLeft = 9
-            showFeedback("🧳 行李掉下来了!点一下塞回去")
+            showFeedback(t("evLuggage"))
         case .fire:
             eventSeat = Int.random(in: 0..<12); eventTapsLeft = 3; eventTimeLeft = 10
-            showFeedback("🔥 小火情!点着火座位 3 下灭火")
+            showFeedback(t("evFire"))
         case .rowdy:
             let seat: Int = Int.random(in: 0..<12)
             eventSeat = seat; eventTapsLeft = 0; eventTimeLeft = 12
             passengers[seat].need = .comfort
             passengers[seat].patience = 0.55
-            showFeedback("😤 有乘客闹事!点他安抚一下")
+            showFeedback(t("evRowdy"))
         }
     }
 
@@ -238,24 +271,24 @@ final class GameEngine: ObservableObject {
             money += bonus
             score += 200
             satisfaction = min(100, satisfaction + 3)
-            showFeedback(ev == .turbulence ? "✅ 颠簸过去了 +¥\(bonus)" : "✅ 事件处理好了 +¥\(bonus)")
+            showFeedback("\(t(ev == .turbulence ? "turbulenceDone" : "eventDone")) +¥\(bonus)")
         } else {
             eventsFailed += 1
             combo = 0
             switch ev {
             case .fire:
                 hull = max(0, hull - 14); satisfaction = max(0, satisfaction - 8)
-                showFeedback("🔥 火没灭掉!机体受损")
+                showFeedback(t("fireFail"))
             case .luggage:
                 hull = max(0, hull - 7); satisfaction = max(0, satisfaction - 6)
-                showFeedback("🧳 行李砸到人了!")
+                showFeedback(t("luggageFail"))
             case .rowdy:
                 satisfaction = max(0, satisfaction - 10)
                 if passengers.indices.contains(eventSeat) {
                     passengers[eventSeat].need = nil
                     passengers[eventSeat].patience = 1
                 }
-                showFeedback("😤 闹事乘客把全舱都惹毛了")
+                showFeedback(t("rowdyFail"))
             case .turbulence:
                 break
             }
@@ -268,6 +301,7 @@ final class GameEngine: ObservableObject {
 
     private func endFlight(success: Bool, reason: String) {
         timer?.invalidate(); timer = nil
+        if !countedThisFlight { gamesFinished += 1; countedThisFlight = true }
         failReason = reason
         phase = success ? .landed : .failed
     }
@@ -288,7 +322,7 @@ final class GameEngine: ObservableObject {
     }
 
     var finalPay: Int {
-        guard phase == .landed else { return money / 2 }
-        return money + Int(satisfaction) * 2 + Int(hull)
+        let base: Int = phase == .landed ? money + Int(satisfaction) * 2 + Int(hull) : money / 2
+        return payDoubled ? base * 2 : base
     }
 }
