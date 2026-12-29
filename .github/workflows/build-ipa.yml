@@ -1,0 +1,37 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest Xcode
+        run: |
+          LATEST=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $LATEST"
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build (no signing)
+        run: |
+          xcodebuild -project ChaosFlight.xcodeproj -scheme ChaosFlight \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        run: |
+          rm -rf Payload ChaosFlight-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ChaosFlight.app Payload/
+          zip -r ChaosFlight-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChaosFlight-unsigned-ipa
+          path: ChaosFlight-unsigned.ipa
