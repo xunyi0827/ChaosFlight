@@ -15,13 +15,7 @@ jobs:
           sudo xcode-select -s "$LATEST/Contents/Developer"
           xcodebuild -version
       - name: Install XcodeGen
-        run: |
-          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.45.4/xcodegen.zip
-          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist
-          sudo mkdir -p /usr/local/opt
-          sudo cp -R /tmp/xcodegen-dist/xcodegen /usr/local/opt/xcodegen
-          sudo ln -sf /usr/local/opt/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
-          xcodegen --version
+        run: brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build (no signing)

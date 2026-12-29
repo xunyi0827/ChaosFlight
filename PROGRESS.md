@@ -16,3 +16,4 @@
 - 19:58 查明GitHub Apple Silicon Mac紧缺(排队15分钟取消),改 Intel runner macos-26-intel(据公开统计基本能拿到机器)。
 - 20:09 Intel runner 拿到机器开始编译,报4个编译错误(clipShape用法/两处类型推断超时/Double+Int),已修复推送。
 - 20:22 第二轮编译剩1个类型推断超时(云朵坐标),已拆分并给同类元组数组加类型标注;XcodeGen改下载官方二进制加速(Intel上brew太慢)。
+- 20:24 XcodeGen二进制缺share预设导致PRODUCT_NAME为空构建失败,恢复brew安装。
