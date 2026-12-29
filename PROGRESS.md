@@ -13,3 +13,4 @@
 - 19:27 云编译 run 52508151550 排队约15分钟被GitHub取消(job cancelled,未开始构建,非代码错误),重新触发。
 - 19:43 rerun 同样排队被取消,macos-latest 池拥堵;改 workflow 为 macos-15 换池重试。
 - 19:58 macos-15 同样排队被取消,改 macos-14 再试。
+- 19:58 查明GitHub Apple Silicon Mac紧缺(排队15分钟取消),改 Intel runner macos-26-intel(据公开统计基本能拿到机器)。
