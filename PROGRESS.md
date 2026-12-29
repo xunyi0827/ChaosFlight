@@ -18,3 +18,4 @@
 - 20:22 第二轮编译剩1个类型推断超时(云朵坐标),已拆分并给同类元组数组加类型标注;XcodeGen改下载官方二进制加速(Intel上brew太慢)。
 - 20:24 XcodeGen二进制缺share预设导致PRODUCT_NAME为空构建失败,恢复brew安装。
 - 20:38 云编译成功(run 52519947487,Intel runner),IPA 331KB核对arm64/最低iOS17;发现Info.plist版本仍1.0(XcodeGen info覆盖),补版本字段2.0/4重新编译。
+- 21:28 brew装XcodeGen卡20多分钟,取消并加HOMEBREW_NO_AUTO_UPDATE重试。
