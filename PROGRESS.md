@@ -14,3 +14,4 @@
 - 19:43 rerun 同样排队被取消,macos-latest 池拥堵;改 workflow 为 macos-15 换池重试。
 - 19:58 macos-15 同样排队被取消,改 macos-14 再试。
 - 19:58 查明GitHub Apple Silicon Mac紧缺(排队15分钟取消),改 Intel runner macos-26-intel(据公开统计基本能拿到机器)。
+- 20:09 Intel runner 拿到机器开始编译,报4个编译错误(clipShape用法/两处类型推断超时/Double+Int),已修复推送。

@@ -430,7 +430,8 @@ struct CabinSceneView: UIViewRepresentable {
             for i in 0..<8 {
                 let cloud = SCNNode()
                 let cm = UIColor.white.withAlphaComponent(map == .cityNight ? 0.35 : 0.95)
-                for (dx, r) in [(Float(-0.9), CGFloat(0.75)), (0, 1.05), (0.95, 0.8)] {
+                let puffs: [(Float, CGFloat)] = [(-0.9, 0.75), (0, 1.05), (0.95, 0.8)]
+                for (dx, r) in puffs {
                     let puff = sphere(r, cm)
                     puff.scale = SCNVector3(1.25, 0.62, 1)
                     puff.position = SCNVector3(dx, 0, 0)
@@ -501,7 +502,7 @@ struct CabinSceneView: UIViewRepresentable {
                 for i in 0..<16 {
                     let h = CGFloat(2.6 + Double((i * 23) % 50) / 10.0)
                     let b = box(1.9, h, 1.9, UIColor(red: 0.13, green: 0.16, blue: 0.38, alpha: 1), chamfer: 0.05)
-                    b.position = SCNVector3(Float(-19 + i * 2.55), -3.4 + Float(h) / 2, -13 - Float(i % 3) * 3.2)
+                    b.position = SCNVector3(-19 + Float(i) * 2.55, -3.4 + Float(h) / 2, -13 - Float(i % 3) * 3.2)
                     sceneryNode.addChildNode(b)
                     for w in 0..<4 {
                         let winMat = SCNMaterial()
@@ -560,7 +561,7 @@ struct CabinSceneView: UIViewRepresentable {
             for i in 0..<3 {
                 let layer = cone(CGFloat(0.95 - Double(i) * 0.24), 1.25,
                                  UIColor(red: 0.15, green: 0.50, blue: 0.42, alpha: 1))
-                layer.position = SCNVector3(0, Float(1.0 + i) * 0.72, 0)
+                layer.position = SCNVector3(0, (1.0 + Float(i)) * 0.72, 0)
                 node.addChildNode(layer)
             }
             node.position = SCNVector3(x, -3.4, z)

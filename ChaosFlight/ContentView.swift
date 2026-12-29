@@ -378,8 +378,7 @@ struct PlaneIllustration: View {
             Capsule().fill(Palette.cream).frame(width: 292, height: 82)
             Capsule().stroke(Palette.navy, lineWidth: 3.5).frame(width: 292, height: 82)
             // 珊瑚色腰线
-            Capsule().fill(Palette.coral).frame(width: 292, height: 20).offset(y: 24)
-                .clipShape(Capsule().frame(width: 292, height: 82).offset(y: -24))
+            Capsule().fill(Palette.coral).frame(width: 268, height: 18).offset(y: 25)
             // 舷窗
             HStack(spacing: 13) {
                 ForEach(0..<6, id: \.self) { _ in
