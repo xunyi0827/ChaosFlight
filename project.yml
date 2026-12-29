@@ -13,6 +13,8 @@ targets:
       path: ChaosFlight/Info.plist
       properties:
         CFBundleDisplayName: 胡闹客舱
+        CFBundleShortVersionString: "2.0"
+        CFBundleVersion: "4"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
