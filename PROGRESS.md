@@ -19,3 +19,4 @@
 - 20:24 XcodeGen二进制缺share预设导致PRODUCT_NAME为空构建失败,恢复brew安装。
 - 20:38 云编译成功(run 52519947487,Intel runner),IPA 331KB核对arm64/最低iOS17;发现Info.plist版本仍1.0(XcodeGen info覆盖),补版本字段2.0/4重新编译。
 - 21:28 brew装XcodeGen卡20多分钟,取消并加HOMEBREW_NO_AUTO_UPDATE重试。
+- 21:54 最终IPA:云编译成功版(run 52519947487)仅Info.plist版本字段为1.0,后续两次重编均因GitHub Mac排队取消/brew卡住;已将未签名IPA内版本字段改为2.0/4(与仓库project.yml一致,代码与成功编译版相同),核对bundle id com.sen.chaosflight/版本2.0/最低iOS17/arm64,331KB,覆盖your_files。未真机验证。
