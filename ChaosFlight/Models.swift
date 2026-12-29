@@ -36,6 +36,11 @@ struct Passenger: Identifiable {
     let id: Int
     let emoji: String
     let color: Color
+    // v2 卡通小人外观
+    var skin: Color = Color(red: 1.0, green: 0.85, blue: 0.70)
+    var hairColor: Color = .brown
+    var shirtColor: Color = .teal
+    var hairStyle: Int = 0   // 0短发 1丸子头 2刺猬头 3光头眼镜 4马尾 5卷发
     var need: NeedType? = nil
     var patience: Double = 1.0   // 1 -> 0
     var happyFlash: Double = 0   // 交付成功后的闪烁计时
@@ -47,9 +52,9 @@ enum EventType: String, CaseIterable {
     var title: String {
         switch self {
         case .turbulence: return "🌪️ 气流颠簸!"
-        case .luggage: return "🧳 行李掉下来了!点它塞回去"
+        case .luggage: return "🧳 行李掉下来了!点一下塞回去"
         case .fire: return "🔥 小火情!连点灭火"
-        case .rowdy: return "😤 有乘客闹事!快去安抚"
+        case .rowdy: return "😤 有乘客闹事!点他安抚一下"
         }
     }
 }
@@ -80,23 +85,23 @@ enum Difficulty: String, CaseIterable, Identifiable {
     }
     var needInterval: Double {   // 平均每隔几秒冒一个需求
         switch self {
-        case .easy: return 4.5
-        case .normal: return 3.2
-        case .crazy: return 2.2
+        case .easy: return 5.0
+        case .normal: return 3.6
+        case .crazy: return 2.5
         }
     }
     var patienceTime: Double {   // 需求耐心总时长(秒)
         switch self {
-        case .easy: return 22
-        case .normal: return 16
-        case .crazy: return 12
+        case .easy: return 26
+        case .normal: return 19
+        case .crazy: return 14
         }
     }
     var eventInterval: Double {  // 平均每隔几秒一个突发事件
         switch self {
-        case .easy: return 26
-        case .normal: return 20
-        case .crazy: return 15
+        case .easy: return 30
+        case .normal: return 23
+        case .crazy: return 17
         }
     }
     var payMultiplier: Double {
@@ -110,4 +115,77 @@ enum Difficulty: String, CaseIterable, Identifiable {
 
 enum Phase {
     case menu, flying, landed, failed
+}
+
+// MARK: - 地图/航线场景
+
+enum GameMap: String, CaseIterable, Identifiable {
+    case island, snow, cityNight, desert
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .island: return "海岛度假线"
+        case .snow: return "雪山极地线"
+        case .cityNight: return "城市夜航线"
+        case .desert: return "沙漠绿洲线"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .island: return "🏝️"
+        case .snow: return "🏔️"
+        case .cityNight: return "🌃"
+        case .desert: return "🌵"
+        }
+    }
+    var desc: String {
+        switch self {
+        case .island: return "乘客超爱喝饮料🥤"
+        case .snow: return "爱毛毯🧣 · 气流更频繁"
+        case .cityNight: return "爱吃餐食🍱 · 闹事多一点"
+        case .desert: return "行李火情多 · 小心点🔥"
+        }
+    }
+    /// 偏爱的需求(出现权重 x3)
+    var preferredNeed: NeedType {
+        switch self {
+        case .island: return .drink
+        case .snow: return .blanket
+        case .cityNight: return .meal
+        case .desert: return .drink
+        }
+    }
+    /// 事件权重池
+    var eventPool: [EventType] {
+        switch self {
+        case .island: return [.turbulence, .luggage, .fire, .rowdy]
+        case .snow: return [.turbulence, .turbulence, .luggage, .fire, .rowdy]
+        case .cityNight: return [.turbulence, .luggage, .fire, .rowdy, .rowdy]
+        case .desert: return [.turbulence, .luggage, .luggage, .fire, .fire, .rowdy]
+        }
+    }
+    /// 事件间隔系数(<1 更频繁)
+    var eventFactor: Double {
+        switch self {
+        case .snow: return 0.8
+        case .desert: return 0.9
+        default: return 1.0
+        }
+    }
+    var skyColors: [Color] {
+        switch self {
+        case .island: return [Color(red:0.25,green:0.72,blue:0.92), Color(red:0.65,green:0.90,blue:1.0), Color(red:1.0,green:0.95,blue:0.82)]
+        case .snow: return [Color(red:0.10,green:0.30,blue:0.48), Color(red:0.35,green:0.62,blue:0.78), Color(red:0.85,green:0.94,blue:1.0)]
+        case .cityNight: return [Color(red:0.07,green:0.10,blue:0.30), Color(red:0.22,green:0.20,blue:0.50), Color(red:0.55,green:0.35,blue:0.62)]
+        case .desert: return [Color(red:0.98,green:0.55,blue:0.32), Color(red:1.0,green:0.75,blue:0.42), Color(red:1.0,green:0.90,blue:0.66)]
+        }
+    }
+    var accent: Color {
+        switch self {
+        case .island: return Color(red:0.12,green:0.72,blue:0.72)
+        case .snow: return Color(red:0.45,green:0.75,blue:0.95)
+        case .cityNight: return Color(red:0.95,green:0.40,blue:0.85)
+        case .desert: return Color(red:0.95,green:0.55,blue:0.20)
+        }
+    }
 }

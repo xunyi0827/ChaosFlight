@@ -4,6 +4,7 @@ import Foundation
 final class GameEngine: ObservableObject {
     @Published var phase: Phase = .menu
     @Published var difficulty: Difficulty = .normal
+    @Published var map: GameMap = .island
     @Published var passengers: [Passenger] = []
     @Published var selectedTool: NeedType? = nil
     @Published var score: Int = 0
@@ -36,21 +37,34 @@ final class GameEngine: ObservableObject {
     private let faces: [String] = ["😀","😎","🥸","😴","🤠","👵","👴","🧒","👩","👨","🧑‍🦰","👱‍♀️"]
     private let seatColors: [Color] = [.blue, .purple, .teal, .orange, .pink, .green,
                                        .indigo, .red, .cyan, .mint, .brown, .gray]
+    private let skins: [Color] = [Color(red:1,green:0.85,blue:0.70), Color(red:0.98,green:0.76,blue:0.60),
+                                  Color(red:0.85,green:0.60,blue:0.42), Color(red:0.62,green:0.42,blue:0.30)]
+    private let hairs: [Color] = [.black, .brown, Color(red:0.85,green:0.45,blue:0.15), .gray,
+                                  Color(red:0.95,green:0.75,blue:0.25), Color(red:0.45,green:0.25,blue:0.55)]
+    private let shirts: [Color] = [Color(red:1,green:0.42,blue:0.36), Color(red:0.15,green:0.65,blue:0.70),
+                                   Color(red:1,green:0.75,blue:0.25), Color(red:0.45,green:0.75,blue:0.40),
+                                   Color(red:0.95,green:0.55,blue:0.75), Color(red:0.35,green:0.50,blue:0.95)]
 
-    func start(_ d: Difficulty) {
+    func start(_ d: Difficulty, map selectedMap: GameMap? = nil) {
         difficulty = d
+        if let selectedMap { map = selectedMap }
         passengers = (0..<12).map { i in
-            Passenger(id: i, emoji: faces[i], color: seatColors[i])
+            var pax = Passenger(id: i, emoji: faces[i], color: seatColors[i])
+            pax.skin = skins[i % skins.count]
+            pax.hairColor = hairs[(i * 2 + 1) % hairs.count]
+            pax.shirtColor = shirts[i % shirts.count]
+            pax.hairStyle = i % 6
+            return pax
         }
         selectedTool = nil
         score = 0; money = 0; combo = 0; bestCombo = 0
         satisfaction = 80; hull = 100; progress = 0; tilt = 0
-        feedback = "✈️ 起飞!照顾好乘客们"
+        feedback = "✈️ 起飞!点冒气泡的乘客就能送达"
         activeEvent = nil; eventSeat = -1; eventTapsLeft = 0; eventTimeLeft = 0
         shake = 0; servedCount = 0; missedCount = 0
         eventsHandled = 0; eventsFailed = 0; elapsed = 0; failReason = ""
         needTimer = 1.2
-        eventTimer = d.eventInterval * Double.random(in: 0.7...1.1)
+        eventTimer = d.eventInterval * map.eventFactor * Double.random(in: 0.7...1.1)
         feedbackTimer = 2.5
         tiltVelocity = 0
         phase = .flying
@@ -69,42 +83,37 @@ final class GameEngine: ObservableObject {
 
     func tapPassenger(_ index: Int) {
         guard phase == .flying, passengers.indices.contains(index) else { return }
-        // 事件座位优先: 行李/火情点座位处理
+        // 事件座位优先: 行李1下 / 火情3下, 点座位处理
         if let ev = activeEvent, (ev == .luggage || ev == .fire), eventSeat == index {
             eventTapsLeft -= 1
             if eventTapsLeft <= 0 {
                 resolveEvent(success: true)
             } else {
-                showFeedback(ev == .fire ? "🧯 滋滋…还剩 \(eventTapsLeft) 下" : "🧳 再塞一下!")
+                showFeedback("🧯 滋滋…再点 \(eventTapsLeft) 下")
             }
             return
         }
+        // 一步操作: 点乘客/需求气泡, 自动从餐车取对应物品交付
         guard let need = passengers[index].need else {
-            showFeedback("这位乘客暂时没需求 🙂")
+            passengers[index].happyFlash = 0.5
+            showFeedback("这位乘客很满意 🙂")
             return
         }
-        guard let tool = selectedTool else {
-            showFeedback("先点底部道具,再点乘客 👇")
-            return
-        }
-        if tool == need {
-            combo += 1
-            bestCombo = max(bestCombo, combo)
-            let comboBonus: Int = min(combo - 1, 10) * 5
-            let gain: Int = Int(Double(need.reward + comboBonus) * difficulty.payMultiplier)
-            money += gain
-            score += 100 + comboBonus * 2
-            satisfaction = min(100, satisfaction + 2.5)
-            servedCount += 1
-            passengers[index].need = nil
-            passengers[index].patience = 1
-            passengers[index].happyFlash = 0.8
-            showFeedback(combo >= 3 ? "🔥 连击 x\(combo)! +¥\(gain)" : "✅ 搞定 +¥\(gain)")
-        } else {
-            combo = 0
-            satisfaction = max(0, satisfaction - 1.5)
-            passengers[index].angryFlash = 0.6
-            showFeedback("❌ 送错了!他要的是 \(need.emoji)\(need.name)")
+        combo += 1
+        bestCombo = max(bestCombo, combo)
+        let comboBonus: Int = min(combo - 1, 10) * 5
+        let gain: Int = Int(Double(need.reward + comboBonus) * difficulty.payMultiplier)
+        money += gain
+        score += 100 + comboBonus * 2
+        satisfaction = min(100, satisfaction + 2.5)
+        servedCount += 1
+        passengers[index].need = nil
+        passengers[index].patience = 1
+        passengers[index].happyFlash = 0.8
+        showFeedback(combo >= 3 ? "🔥 连击 x\(combo)! +¥\(gain)" : "\(need.emoji) 送达 +¥\(gain)")
+        // 闹事乘客被安抚 = 事件解决
+        if activeEvent == .rowdy && eventSeat == index {
+            resolveEvent(success: true)
         }
     }
 
@@ -193,29 +202,31 @@ final class GameEngine: ObservableObject {
     private func spawnNeed() {
         let idle: [Int] = passengers.indices.filter { passengers[$0].need == nil }
         guard let seat = idle.randomElement() else { return }
-        passengers[seat].need = NeedType.allCases.randomElement()
+        var pool: [NeedType] = NeedType.allCases
+        pool.append(contentsOf: [map.preferredNeed, map.preferredNeed])
+        passengers[seat].need = pool.randomElement()
         passengers[seat].patience = 1
     }
 
     private func spawnEvent() {
-        let ev: EventType = EventType.allCases.randomElement() ?? .turbulence
+        let ev: EventType = map.eventPool.randomElement() ?? .turbulence
         activeEvent = ev
         switch ev {
         case .turbulence:
             eventSeat = -1; eventTapsLeft = 0; eventTimeLeft = 6
             showFeedback("🌪️ 气流颠簸!乘客耐心掉得飞快,稳住姿态!")
         case .luggage:
-            eventSeat = Int.random(in: 0..<12); eventTapsLeft = 2; eventTimeLeft = 9
-            showFeedback("🧳 行李掉下来了!点那个座位塞回去")
+            eventSeat = Int.random(in: 0..<12); eventTapsLeft = 1; eventTimeLeft = 9
+            showFeedback("🧳 行李掉下来了!点一下塞回去")
         case .fire:
-            eventSeat = Int.random(in: 0..<12); eventTapsLeft = 4; eventTimeLeft = 10
-            showFeedback("🔥 小火情!连点着火的座位灭火")
+            eventSeat = Int.random(in: 0..<12); eventTapsLeft = 3; eventTimeLeft = 10
+            showFeedback("🔥 小火情!点着火座位 3 下灭火")
         case .rowdy:
             let seat: Int = Int.random(in: 0..<12)
             eventSeat = seat; eventTapsLeft = 0; eventTimeLeft = 12
             passengers[seat].need = .comfort
             passengers[seat].patience = 0.55
-            showFeedback("😤 有乘客闹事!选安抚💬去搞定他")
+            showFeedback("😤 有乘客闹事!点他安抚一下")
         }
     }
 
@@ -252,7 +263,7 @@ final class GameEngine: ObservableObject {
         activeEvent = nil
         eventSeat = -1
         eventTapsLeft = 0
-        eventTimer = difficulty.eventInterval * Double.random(in: 0.75...1.25)
+        eventTimer = difficulty.eventInterval * map.eventFactor * Double.random(in: 0.75...1.25)
     }
 
     private func endFlight(success: Bool, reason: String) {
