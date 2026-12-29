@@ -1,6 +1,6 @@
 # 胡闹客舱 ChaosFlight ✈️
 
-一个人撑起整架飞机的单人 iOS 小游戏，灵感来自《胡闹航班 / Dear Passengers》的机组协作玩法，做成了适合一个人玩的版本。明亮卡通剖面客舱画风，操作极简：**点乘客就自动送达**。
+一个人撑起整架飞机的单人 iOS 小游戏，灵感来自《胡闹航班 / Dear Passengers》的机组协作玩法，做成了适合一个人玩的版本。**真 3D 版**：Apple 原生 SceneKit 低多边形卡通客舱（3D 座椅/乘客/驾驶舱/餐车/行李架，各地图 3D 窗外风景、云朵飘过、气流抖动、姿态倾斜），无外部引擎和第三方素材。操作极简：**点 3D 乘客就自动送达**（射线检测 + 最近乘客兜底，小屏也好点）。
 
 ![截图待补充](docs/screenshot.png)
 
@@ -58,7 +58,8 @@ ChaosFlight/
 ├── ChaosFlightApp.swift   # App 入口
 ├── Models.swift           # 需求/事件/难度/地图等模型
 ├── GameEngine.swift       # 游戏主循环与规则
-├── ContentView.swift      # 全部界面（菜单/客舱/卡通乘客/各地图风景/结算）
+├── ContentView.swift      # SwiftUI 界面（菜单/HUD/结算/语言/广告占位）
+├── Scene3D.swift          # SceneKit 3D 客舱/乘客/地图风景/点选检测
 ├── Localization.swift     # 20 种语言文案表
 ├── Ads.swift              # 广告位预留（AdConfig / AdManager 协议 / 占位实现）
 └── Assets.xcassets/       # App 图标

@@ -541,17 +541,20 @@ struct HowToChip: View {
 struct GameView: View {
     @ObservedObject var engine: GameEngine
     var body: some View {
-        VStack(spacing: 7) {
-            StatusBar(engine: engine)
-            BannerView(engine: engine)
-            CabinView(engine: engine)
-                .offset(x: engine.shake > 0 ? CGFloat(sin(engine.elapsed * 55)) * 7 * engine.shake : 0,
-                        y: engine.shake > 0 ? CGFloat(cos(engine.elapsed * 47)) * 5 * engine.shake : 0)
-            TiltControl(engine: engine)
-            CartBar(engine: engine)
+        ZStack {
+            // 3D 客舱(SceneKit)
+            CabinSceneView(engine: engine)
+                .ignoresSafeArea(edges: .horizontal)
+            VStack(spacing: 7) {
+                StatusBar(engine: engine)
+                BannerView(engine: engine)
+                Spacer()
+                TiltControl(engine: engine)
+                CartBar(engine: engine)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
         .overlay(alignment: .center) {
             if engine.servedCount == 0 && engine.passengers.contains(where: { $0.need != nil }) {
                 TutorialBubble(engine: engine)
