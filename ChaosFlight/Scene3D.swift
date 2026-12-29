@@ -437,7 +437,10 @@ struct CabinSceneView: UIViewRepresentable {
                     puff.position = SCNVector3(dx, 0, 0)
                     cloud.addChildNode(puff)
                 }
-                cloud.position = SCNVector3(Float(-16 + i * 4), Float(2.5 + (i % 3) * 2), Float(-13 - (i % 4) * 3))
+                let cx: Float = -16 + Float(i) * 4
+                let cy: Float = 2.5 + Float(i % 3) * 2
+                let cz: Float = -13 - Float(i % 4) * 3
+                cloud.position = SCNVector3(cx, cy, cz)
                 sceneryNode.addChildNode(cloud)
                 let drift = SCNAction.sequence([
                     SCNAction.moveBy(x: 34, y: 0, z: 0, duration: Double(46 + i * 7)),
@@ -448,7 +451,8 @@ struct CabinSceneView: UIViewRepresentable {
 
             switch map {
             case .island:
-                for (x, z, s) in [(Float(-9), Float(-11), Float(1.2)), (10, -14, 1.5), (-13, -5, 0.9), (13, -6, 1.0)] {
+                let isles: [(Float, Float, Float)] = [(-9, -11, 1.2), (10, -14, 1.5), (-13, -5, 0.9), (13, -6, 1.0)]
+                for (x, z, s) in isles {
                     let isle = cyl(2.6 * CGFloat(s), 0.5, UIColor(red: 1.0, green: 0.89, blue: 0.62, alpha: 1))
                     isle.position = SCNVector3(x, -3.2, z)
                     sceneryNode.addChildNode(isle)
@@ -521,13 +525,15 @@ struct CabinSceneView: UIViewRepresentable {
                 let sunBall = sphere(2.3, coral)
                 sunBall.position = SCNVector3(-12, 4.6, -25)
                 sceneryNode.addChildNode(sunBall)
-                for (x, z, s) in [(Float(-11), Float(-14), Float(1.4)), (9, -16, 1.8), (0, -21, 2.2), (-17, -8, 1.0), (16, -9, 1.1)] {
+                let dunes: [(Float, Float, Float)] = [(-11, -14, 1.4), (9, -16, 1.8), (0, -21, 2.2), (-17, -8, 1.0), (16, -9, 1.1)]
+                for (x, z, s) in dunes {
                     let dune = sphere(4.2 * CGFloat(s), UIColor(red: 0.98, green: 0.76, blue: 0.44, alpha: 1))
                     dune.scale = SCNVector3(1.35, 0.34, 1)
                     dune.position = SCNVector3(x, -3.7, z)
                     sceneryNode.addChildNode(dune)
                 }
-                for (x, z) in [(Float(-8), Float(-8)), (8.5, -9), (-12, -11), (12, -12)] {
+                let cacti: [(Float, Float)] = [(-8, -8), (8.5, -9), (-12, -11), (12, -12)]
+                for (x, z) in cacti {
                     sceneryNode.addChildNode(cactus(x: x, z: z))
                 }
                 let oasis = cyl(2.1, 0.18, UIColor(red: 0.30, green: 0.80, blue: 0.85, alpha: 1))
